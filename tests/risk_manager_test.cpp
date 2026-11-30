@@ -1,6 +1,7 @@
 #include <gtest/gtest.h>
 #include <limits>
 #include "../risk-manager/risk_manager.h"
+#include "../trading_system.h"
 
 namespace {
 constexpr Quantity kMaxQty = 100;
@@ -16,12 +17,12 @@ Order makeOrder(OrderId id = 1, const std::string& sym = "AAPL",
 // SimpleRiskManager: basic approval
 // ---------------------------------------------------------------------------
 
-TEST(SimpleRiskManagerTest, ApprovesOrderWellWithinLimits) {
+TEST(RiskManagerTest, ApprovesOrderWellWithinLimits) {
     SimpleRiskManager rm(kMaxQty, kMaxPrice);
     EXPECT_TRUE(rm.approve(makeOrder(1, "AAPL", Side::BUY, 10, 10)));
 }
 
-TEST(SimpleRiskManagerTest, ApprovesSellOrdersSameAsBuy) {
+TEST(RiskManagerTest, ApprovesSellOrdersSameAsBuy) {
     SimpleRiskManager rm(kMaxQty, kMaxPrice);
     EXPECT_TRUE(rm.approve(makeOrder(1, "AAPL", Side::SELL, 10, 10)));
     EXPECT_FALSE(rm.approve(makeOrder(2, "AAPL", Side::SELL, 10, kMaxQty + 1)));
@@ -32,32 +33,32 @@ TEST(SimpleRiskManagerTest, ApprovesSellOrdersSameAsBuy) {
 // SimpleRiskManager: exact limits (boundaries are inclusive)
 // ---------------------------------------------------------------------------
 
-TEST(SimpleRiskManagerTest, ApprovesQuantityExactlyAtLimit) {
+TEST(RiskManagerTest, ApprovesQuantityExactlyAtLimit) {
     SimpleRiskManager rm(kMaxQty, kMaxPrice);
     EXPECT_TRUE(rm.approve(makeOrder(1, "AAPL", Side::BUY, 10, kMaxQty)));
 }
 
-TEST(SimpleRiskManagerTest, RejectsQuantityOneOverLimit) {
+TEST(RiskManagerTest, RejectsQuantityOneOverLimit) {
     SimpleRiskManager rm(kMaxQty, kMaxPrice);
     EXPECT_FALSE(rm.approve(makeOrder(1, "AAPL", Side::BUY, 10, kMaxQty + 1)));
 }
 
-TEST(SimpleRiskManagerTest, ApprovesPriceExactlyAtLimit) {
+TEST(RiskManagerTest, ApprovesPriceExactlyAtLimit) {
     SimpleRiskManager rm(kMaxQty, kMaxPrice);
     EXPECT_TRUE(rm.approve(makeOrder(1, "AAPL", Side::BUY, kMaxPrice, 10)));
 }
 
-TEST(SimpleRiskManagerTest, RejectsPriceOneOverLimit) {
+TEST(RiskManagerTest, RejectsPriceOneOverLimit) {
     SimpleRiskManager rm(kMaxQty, kMaxPrice);
     EXPECT_FALSE(rm.approve(makeOrder(1, "AAPL", Side::BUY, kMaxPrice + 1, 10)));
 }
 
-TEST(SimpleRiskManagerTest, ApprovesBothValuesExactlyAtLimit) {
+TEST(RiskManagerTest, ApprovesBothValuesExactlyAtLimit) {
     SimpleRiskManager rm(kMaxQty, kMaxPrice);
     EXPECT_TRUE(rm.approve(makeOrder(1, "AAPL", Side::BUY, kMaxPrice, kMaxQty)));
 }
 
-TEST(SimpleRiskManagerTest, RejectsBothValuesOverLimit) {
+TEST(RiskManagerTest, RejectsBothValuesOverLimit) {
     SimpleRiskManager rm(kMaxQty, kMaxPrice);
     EXPECT_FALSE(rm.approve(makeOrder(1, "AAPL", Side::BUY, kMaxPrice + 1, kMaxQty + 1)));
 }
@@ -66,51 +67,51 @@ TEST(SimpleRiskManagerTest, RejectsBothValuesOverLimit) {
 // SimpleRiskManager: malformed orders
 // ---------------------------------------------------------------------------
 
-TEST(SimpleRiskManagerTest, RejectsEmptySymbol) {
+TEST(RiskManagerTest, RejectsEmptySymbol) {
     SimpleRiskManager rm(kMaxQty, kMaxPrice);
     EXPECT_FALSE(rm.approve(makeOrder(1, "", Side::BUY, 10, 10)));
 }
 
-TEST(SimpleRiskManagerTest, RejectsZeroOrderId) {
+TEST(RiskManagerTest, RejectsZeroOrderId) {
     SimpleRiskManager rm(kMaxQty, kMaxPrice);
     EXPECT_FALSE(rm.approve(makeOrder(0, "AAPL", Side::BUY, 10, 10)));
 }
 
-TEST(SimpleRiskManagerTest, ApprovesMaxOrderId) {
+TEST(RiskManagerTest, ApprovesMaxOrderId) {
     SimpleRiskManager rm(kMaxQty, kMaxPrice);
     EXPECT_TRUE(rm.approve(makeOrder(std::numeric_limits<OrderId>::max(), "AAPL", Side::BUY, 10, 10)));
 }
 
-TEST(SimpleRiskManagerTest, WhitespaceSymbolIsCurrentlyAccepted) {
+TEST(RiskManagerTest, WhitespaceSymbolIsCurrentlyAccepted) {
     // Only "" is rejected; a whitespace-only symbol passes validation.
     SimpleRiskManager rm(kMaxQty, kMaxPrice);
     EXPECT_TRUE(rm.approve(makeOrder(1, " ", Side::BUY, 10, 10)));
 }
 
-TEST(SimpleRiskManagerTest, ZeroQuantityIsCurrentlyAccepted) {
+TEST(RiskManagerTest, ZeroQuantityIsCurrentlyAccepted) {
     // validate_order only rejects quantity < 0, so a 0-qty order passes.
     SimpleRiskManager rm(kMaxQty, kMaxPrice);
     EXPECT_TRUE(rm.approve(makeOrder(1, "AAPL", Side::BUY, 10, 0)));
 }
 
-TEST(SimpleRiskManagerTest, ZeroPriceIsCurrentlyAccepted) {
+TEST(RiskManagerTest, ZeroPriceIsCurrentlyAccepted) {
     SimpleRiskManager rm(kMaxQty, kMaxPrice);
     EXPECT_TRUE(rm.approve(makeOrder(1, "AAPL", Side::BUY, 0, 10)));
 }
 
-TEST(SimpleRiskManagerTest, RejectsNegativePrice) {
+TEST(RiskManagerTest, RejectsNegativePrice) {
     SimpleRiskManager rm(kMaxQty, kMaxPrice);
     EXPECT_FALSE(rm.approve(makeOrder(1, "AAPL", Side::BUY, -1, 10)));
     EXPECT_FALSE(rm.approve(makeOrder(2, "AAPL", Side::BUY, std::numeric_limits<Price>::min(), 10)));
 }
 
-TEST(SimpleRiskManagerTest, RejectsNegativeQuantity) {
+TEST(RiskManagerTest, RejectsNegativeQuantity) {
     SimpleRiskManager rm(kMaxQty, kMaxPrice);
     EXPECT_FALSE(rm.approve(makeOrder(1, "AAPL", Side::BUY, 10, -1)));
     EXPECT_FALSE(rm.approve(makeOrder(2, "AAPL", Side::BUY, 10, std::numeric_limits<Quantity>::min())));
 }
 
-TEST(SimpleRiskManagerTest, MalformedOrderRejectedEvenWhenWithinLimits) {
+TEST(RiskManagerTest, MalformedOrderRejectedEvenWhenWithinLimits) {
     SimpleRiskManager rm(kMaxQty, kMaxPrice);
     EXPECT_FALSE(rm.approve(makeOrder(0, "", Side::BUY, 1, 1)));
 }
@@ -119,19 +120,19 @@ TEST(SimpleRiskManagerTest, MalformedOrderRejectedEvenWhenWithinLimits) {
 // SimpleRiskManager: unusual limit configurations
 // ---------------------------------------------------------------------------
 
-TEST(SimpleRiskManagerTest, ConstructorThrowsOnZeroLimits) {
+TEST(RiskManagerTest, ConstructorThrowsOnZeroLimits) {
     EXPECT_THROW(SimpleRiskManager(0, kMaxPrice), std::invalid_argument);
     EXPECT_THROW(SimpleRiskManager(kMaxQty, 0), std::invalid_argument);
     EXPECT_THROW(SimpleRiskManager(0, 0), std::invalid_argument);
 }
 
-TEST(SimpleRiskManagerTest, ConstructorThrowsOnNegativeLimits) {
+TEST(RiskManagerTest, ConstructorThrowsOnNegativeLimits) {
     EXPECT_THROW(SimpleRiskManager(-1, kMaxPrice), std::invalid_argument);
     EXPECT_THROW(SimpleRiskManager(kMaxQty, -1), std::invalid_argument);
     EXPECT_THROW(SimpleRiskManager(std::numeric_limits<Quantity>::min(), kMaxPrice), std::invalid_argument);
 }
 
-TEST(SimpleRiskManagerTest, ConstructorAcceptsSmallestValidLimits) {
+TEST(RiskManagerTest, ConstructorAcceptsSmallestValidLimits) {
     EXPECT_NO_THROW(SimpleRiskManager(1, 1));
     SimpleRiskManager rm(1, 1);
     EXPECT_TRUE(rm.approve(makeOrder(1, "AAPL", Side::BUY, 1, 1)));
@@ -139,7 +140,7 @@ TEST(SimpleRiskManagerTest, ConstructorAcceptsSmallestValidLimits) {
     EXPECT_FALSE(rm.approve(makeOrder(3, "AAPL", Side::BUY, 1, 2)));
 }
 
-TEST(SimpleRiskManagerTest, MaxLimitsApproveMaxValues) {
+TEST(RiskManagerTest, MaxLimitsApproveMaxValues) {
     constexpr Price kMaxP = std::numeric_limits<Price>::max();
     constexpr Quantity kMaxQ = std::numeric_limits<Quantity>::max();
     EXPECT_NO_THROW(SimpleRiskManager(kMaxQ, kMaxP));
@@ -147,7 +148,7 @@ TEST(SimpleRiskManagerTest, MaxLimitsApproveMaxValues) {
     EXPECT_TRUE(rm.approve(makeOrder(1, "AAPL", Side::BUY, kMaxP, kMaxQ)));
 }
 
-TEST(SimpleRiskManagerTest, IsStatelessAcrossCalls) {
+TEST(RiskManagerTest, IsStatelessAcrossCalls) {
     // Approval must not depend on prior orders (no cumulative exposure tracking).
     SimpleRiskManager rm(kMaxQty, kMaxPrice);
     for (OrderId id = 1; id <= 5; ++id)
@@ -156,7 +157,7 @@ TEST(SimpleRiskManagerTest, IsStatelessAcrossCalls) {
     EXPECT_TRUE(rm.approve(makeOrder(7, "AAPL", Side::BUY, 1, 1)));
 }
 
-TEST(SimpleRiskManagerTest, DuplicateOrderIdsAreNotCheckedByRiskManager) {
+TEST(RiskManagerTest, DuplicateOrderIdsAreNotCheckedByRiskManager) {
     SimpleRiskManager rm(kMaxQty, kMaxPrice);
     EXPECT_TRUE(rm.approve(makeOrder(1)));
     EXPECT_TRUE(rm.approve(makeOrder(1)));
@@ -166,18 +167,18 @@ TEST(SimpleRiskManagerTest, DuplicateOrderIdsAreNotCheckedByRiskManager) {
 // Polymorphism via IRiskManager
 // ---------------------------------------------------------------------------
 
-TEST(IRiskManagerTest, SimpleRiskManagerUsableThroughInterface) {
+TEST(RiskManagerTest, SimpleRiskManagerUsableThroughInterface) {
     std::unique_ptr<IRiskManager> rm = std::make_unique<SimpleRiskManager>(kMaxQty, kMaxPrice);
     EXPECT_TRUE(rm->approve(makeOrder(1, "AAPL", Side::BUY, 10, 10)));
     EXPECT_FALSE(rm->approve(makeOrder(2, "AAPL", Side::BUY, 10, kMaxQty + 1)));
 }
 
-TEST(IRiskManagerTest, FakeRiskManagerUsableThroughInterface) {
+TEST(RiskManagerTest, FakeRiskManagerUsableThroughInterface) {
     std::unique_ptr<IRiskManager> rm = std::make_unique<FakeRiskManager>();
     EXPECT_FALSE(rm->approve(makeOrder()));
 }
 
-TEST(IRiskManagerTest, IsAbstractAndHasVirtualDestructor) {
+TEST(RiskManagerTest, IsAbstractAndHasVirtualDestructor) {
     static_assert(std::is_abstract_v<IRiskManager>);
     static_assert(std::has_virtual_destructor_v<IRiskManager>);
     static_assert(std::is_base_of_v<IRiskManager, SimpleRiskManager>);
@@ -188,12 +189,12 @@ TEST(IRiskManagerTest, IsAbstractAndHasVirtualDestructor) {
 // FakeRiskManager
 // ---------------------------------------------------------------------------
 
-TEST(FakeRiskManagerTest, RejectsValidOrder) {
+TEST(RiskManagerTest, RejectsValidOrder) {
     FakeRiskManager fake;
     EXPECT_FALSE(fake.approve(makeOrder(1, "AAPL", Side::BUY, 1, 1)));
 }
 
-TEST(FakeRiskManagerTest, RejectsEverythingRegardlessOfInput) {
+TEST(RiskManagerTest, RejectsEverythingRegardlessOfInput) {
     FakeRiskManager fake;
     EXPECT_FALSE(fake.approve(makeOrder(1, "AAPL", Side::SELL, 0, 0)));
     EXPECT_FALSE(fake.approve(makeOrder(0, "", Side::BUY, 0, 0)));
@@ -206,7 +207,7 @@ TEST(FakeRiskManagerTest, RejectsEverythingRegardlessOfInput) {
 // TradingSystem
 // ---------------------------------------------------------------------------
 
-TEST(TradingSystemTest, DelegatesToSimpleRiskManager) {
+TEST(RiskManagerTest, DelegatesToSimpleRiskManager) {
     SimpleRiskManager simple(kMaxQty, kMaxPrice);
     TradingSystem system(simple);
 
@@ -215,7 +216,7 @@ TEST(TradingSystemTest, DelegatesToSimpleRiskManager) {
     EXPECT_TRUE(system.submit(Order{3, "AAPL", Side::BUY, 39, 99}));
 }
 
-TEST(TradingSystemTest, DelegatesBoundaryOrdersToSimpleRiskManager) {
+TEST(RiskManagerTest, DelegatesBoundaryOrdersToSimpleRiskManager) {
     SimpleRiskManager simple(kMaxQty, kMaxPrice);
     TradingSystem system(simple);
 
@@ -225,7 +226,7 @@ TEST(TradingSystemTest, DelegatesBoundaryOrdersToSimpleRiskManager) {
     EXPECT_FALSE(system.submit(makeOrder(0, "AAPL", Side::BUY, 1, 1)));
 }
 
-TEST(TradingSystemTest, FakeRiskManagerCanBeSubstituted) {
+TEST(RiskManagerTest, FakeRiskManagerCanBeSubstituted) {
     FakeRiskManager fake;
     TradingSystem system(fake);
 
@@ -234,7 +235,7 @@ TEST(TradingSystemTest, FakeRiskManagerCanBeSubstituted) {
     EXPECT_FALSE(system.submit(Order{3, "AAPL", Side::BUY, 1, 1}));
 }
 
-TEST(TradingSystemTest, SameOrderGetsDifferentResultsUnderDifferentPolicies) {
+TEST(RiskManagerTest, SameOrderGetsDifferentResultsUnderDifferentPolicies) {
     Order order = makeOrder(1, "AAPL", Side::BUY, 10, 10);
 
     SimpleRiskManager simple(kMaxQty, kMaxPrice);
@@ -246,7 +247,7 @@ TEST(TradingSystemTest, SameOrderGetsDifferentResultsUnderDifferentPolicies) {
     EXPECT_FALSE(fakeSystem.submit(order));
 }
 
-TEST(TradingSystemTest, OwnsCopyOfRiskManager) {
+TEST(RiskManagerTest, OwnsCopyOfRiskManager) {
     // TradingSystem copies the policy into its own unique_ptr, so it must keep
     // working after the original risk manager goes out of scope.
     std::unique_ptr<TradingSystem> system;
@@ -258,26 +259,26 @@ TEST(TradingSystemTest, OwnsCopyOfRiskManager) {
     EXPECT_FALSE(system->submit(makeOrder(2, "AAPL", Side::BUY, 10, kMaxQty + 1)));
 }
 
-TEST(TradingSystemTest, IsNotCopyable) {
+TEST(RiskManagerTest, IsNotCopyable) {
     // unique_ptr member makes TradingSystem non-copyable. (The user-declared
     // destructor also suppresses the implicit move constructor.)
     static_assert(!std::is_copy_constructible_v<TradingSystem>);
     static_assert(!std::is_copy_assignable_v<TradingSystem>);
 }
 
-TEST(TradingSystemTest, TakesOwnershipOfRawSimpleRiskManagerPointer) {
+TEST(RiskManagerTest, TakesOwnershipOfRawSimpleRiskManagerPointer) {
     TradingSystem system(new SimpleRiskManager(kMaxQty, kMaxPrice));
     EXPECT_TRUE(system.submit(makeOrder(1, "AAPL", Side::BUY, kMaxPrice, kMaxQty)));
     EXPECT_FALSE(system.submit(makeOrder(2, "AAPL", Side::BUY, kMaxPrice + 1, 1)));
     // No delete here: TradingSystem's unique_ptr frees it (ASan/leaks would flag otherwise).
 }
 
-TEST(TradingSystemTest, TakesOwnershipOfRawFakeRiskManagerPointer) {
+TEST(RiskManagerTest, TakesOwnershipOfRawFakeRiskManagerPointer) {
     TradingSystem system(new FakeRiskManager());
     EXPECT_FALSE(system.submit(makeOrder()));
 }
 
-TEST(TradingSystemTest, SubmitIsRepeatable) {
+TEST(RiskManagerTest, SubmitIsRepeatable) {
     SimpleRiskManager simple(kMaxQty, kMaxPrice);
     TradingSystem system(simple);
     Order order = makeOrder();
