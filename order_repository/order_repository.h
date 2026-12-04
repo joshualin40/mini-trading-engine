@@ -13,9 +13,17 @@ using Price     = int64_t;
 
 enum class Side
 {
+    INVALID,
     BUY,
     SELL
 };
+
+enum class Type 
+{
+    INVALID,
+    LIMIT,
+    MARKET
+}; 
 
 struct Order
 {
@@ -24,13 +32,15 @@ struct Order
     Side side;
     Price price;
     Quantity quantity;
+    Type type; 
 
-    Order(OrderId order_id_, const std::string symbol_, Side side_, Price price_, Quantity quantity_)
+    Order(OrderId order_id_, const std::string symbol_, Side side_, Price price_, Quantity quantity_, Type type_ = Type::LIMIT)
         : order_id(order_id_)
         , symbol(symbol_)
         , side(side_)
         , price(price_)
-        , quantity(quantity_) {}
+        , quantity(quantity_)
+        , type(type_) {}
 
     Order(const Order &other) = default; 
     Order &operator=(Order &other) = default; 
@@ -39,6 +49,16 @@ struct Order
     Order &operator=(Order &&other) noexcept = default; 
 
     bool operator==(const Order &other) const = default;
+
+    bool isValid() const {
+        if (symbol == "" || 
+            order_id <= 0 || 
+            price < 0 || 
+            quantity < 0)
+            return false;
+        
+        return true; 
+    }
 };
 
 using OrderIterator = std::list<Order>::iterator;
@@ -53,8 +73,6 @@ public:
     std::list<Order> all() const;
 
 private:
-    bool validate_insert(const Order &order) const;
-
     std::list<Order> m_storage;
     std::unordered_map<OrderId, OrderIterator> m_lookup; // map OrderId to to list iterator
 };

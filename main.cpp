@@ -1,13 +1,20 @@
 #include "market_data/market_data.h"
+#include "order_repository/order_repository.h"
+#include "risk-manager/risk_manager.h"
+#include "portfolio/portfolio.h"
+#include "execution_engine/execution_engine.h"
+#include "trading_system.h"
+
 #include <functional>
 #include <print>
 
 int main() {
-    MarketData md; 
-    std::function<void (const Quote&)> myFunc = [](const Quote&) {
-        std::println("Got quote");
-    };
-    // ask marketdata object to notify us if there was any new quote
-    // pass function to marketdata object, so the object will call the function 
-    md.subscribe(myFunc); 
+    MarketData market_data;
+    SimpleRiskManager risk_manager(10, 10); 
+    OrderRepository order_repository; 
+    ExecutionEngine execution_engine;
+    Portfolio portfolio; 
+
+    TradingSystem trading_system(market_data, execution_engine, order_repository, execution_engine, portfolio); 
+
 }
