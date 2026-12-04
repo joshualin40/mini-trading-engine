@@ -16,74 +16,74 @@ Order makeOrder(OrderId id = 1, const std::string& sym = "AAPL",
 // Phase 1: quote cache
 // ---------------------------------------------------------------------------
 
-TEST(ExecutionEngineTest, AcceptsFirstQuoteForSymbol) {
+TEST(execution_engine_test, AcceptsFirstQuoteForSymbol) {
     ExecutionEngine engine;
     EXPECT_TRUE(engine.addQuote(makeQuote("AAPL", 99, 101, 1)));
 }
 
-TEST(ExecutionEngineTest, AcceptsNewerSequence) {
+TEST(execution_engine_test, AcceptsNewerSequence) {
     ExecutionEngine engine;
     EXPECT_TRUE(engine.addQuote(makeQuote("AAPL", 99, 101, 1)));
     EXPECT_TRUE(engine.addQuote(makeQuote("AAPL", 100, 102, 2)));
 }
 
-TEST(ExecutionEngineTest, RejectsOlderSequence) {
+TEST(execution_engine_test, RejectsOlderSequence) {
     ExecutionEngine engine;
     EXPECT_TRUE(engine.addQuote(makeQuote("AAPL", 99, 101, 5)));
     EXPECT_FALSE(engine.addQuote(makeQuote("AAPL", 50, 51, 4)));
 }
 
-TEST(ExecutionEngineTest, RejectsDuplicateSequence) {
+TEST(execution_engine_test, RejectsDuplicateSequence) {
     ExecutionEngine engine;
     EXPECT_TRUE(engine.addQuote(makeQuote("AAPL", 99, 101, 5)));
     EXPECT_FALSE(engine.addQuote(makeQuote("AAPL", 50, 51, 5)));
 }
 
-TEST(ExecutionEngineTest, StaleQuoteDoesNotReplaceCachedQuote) {
+TEST(execution_engine_test, StaleQuoteDoesNotReplaceCachedQuote) {
     ExecutionEngine engine;
     engine.addQuote(makeQuote("AAPL", 99, 101, 5));
     engine.addQuote(makeQuote("AAPL", 49, 50, 3)); // stale, must be ignored
 
     // A buy at 50 would cross the stale ask but not the live one (101).
-    EXPECT_FALSE(engine.fill(makeOrder(1, "AAPL", Side::BUY, 50, 10)).has_value());
+    EXPECT_FALSE(engine.execute(makeOrder(1, "AAPL", Side::BUY, 50, 10)).has_value());
 
-    auto fill = engine.fill(makeOrder(2, "AAPL", Side::BUY, 101, 10));
+    auto fill = engine.execute(makeOrder(2, "AAPL", Side::BUY, 101, 10));
     ASSERT_TRUE(fill.has_value());
     EXPECT_EQ(fill->quote_sequence, 5);
     EXPECT_EQ(fill->price, 101);
 }
 
-TEST(ExecutionEngineTest, NewerQuoteReplacesCachedQuote) {
+TEST(execution_engine_test, NewerQuoteReplacesCachedQuote) {
     ExecutionEngine engine;
     engine.addQuote(makeQuote("AAPL", 99, 101, 1));
     engine.addQuote(makeQuote("AAPL", 104, 105, 2));
 
     // 101 crossed the old ask but not the new one.
-    EXPECT_FALSE(engine.fill(makeOrder(1, "AAPL", Side::BUY, 101, 10)).has_value());
+    EXPECT_FALSE(engine.execute(makeOrder(1, "AAPL", Side::BUY, 101, 10)).has_value());
 
-    auto fill = engine.fill(makeOrder(2, "AAPL", Side::BUY, 105, 10));
+    auto fill = engine.execute(makeOrder(2, "AAPL", Side::BUY, 105, 10));
     ASSERT_TRUE(fill.has_value());
     EXPECT_EQ(fill->quote_sequence, 2);
 }
 
-TEST(ExecutionEngineTest, SequencesAreTrackedPerSymbol) {
+TEST(execution_engine_test, SequencesAreTrackedPerSymbol) {
     ExecutionEngine engine;
     EXPECT_TRUE(engine.addQuote(makeQuote("AAPL", 99, 101, 10)));
     // Lower sequence on a different symbol is not stale.
     EXPECT_TRUE(engine.addQuote(makeQuote("MSFT", 199, 201, 1)));
 }
 
-TEST(ExecutionEngineTest, QuotesForDifferentSymbolsAreIndependent) {
+TEST(execution_engine_test, QuotesForDifferentSymbolsAreIndependent) {
     ExecutionEngine engine;
     engine.addQuote(makeQuote("AAPL", 99, 101, 1));
     engine.addQuote(makeQuote("MSFT", 199, 201, 1));
 
-    auto aapl = engine.fill(makeOrder(1, "AAPL", Side::BUY, 101, 10));
+    auto aapl = engine.execute(makeOrder(1, "AAPL", Side::BUY, 101, 10));
     ASSERT_TRUE(aapl.has_value());
     EXPECT_EQ(aapl->symbol, "AAPL");
     EXPECT_EQ(aapl->price, 101);
 
-    auto msft = engine.fill(makeOrder(2, "MSFT", Side::BUY, 201, 10));
+    auto msft = engine.execute(makeOrder(2, "MSFT", Side::BUY, 201, 10));
     ASSERT_TRUE(msft.has_value());
     EXPECT_EQ(msft->symbol, "MSFT");
     EXPECT_EQ(msft->price, 201);
@@ -93,47 +93,52 @@ TEST(ExecutionEngineTest, QuotesForDifferentSymbolsAreIndependent) {
 // Phase 1: invalid quotes are ignored
 // ---------------------------------------------------------------------------
 
-TEST(ExecutionEngineTest, RejectsCrossedQuote) {
+TEST(execution_engine_test, RejectsCrossedQuote) {
     ExecutionEngine engine;
     EXPECT_FALSE(engine.addQuote(makeQuote("AAPL", 102, 101, 1)));
 }
 
-TEST(ExecutionEngineTest, RejectsNonPositiveBid) {
+TEST(execution_engine_test, InfiniteQuoteValue) {
+    ExecutionEngine engine;
+    EXPECT_FALSE(engine.addQuote(makeQuote("APPL", std::numeric_limits<Price>::infinity(), 4, 1)));
+    EXPECT_FALSE(engine.addQuote(makeQuote("APPL", 4, std::numeric_limits<Price>::infinity(), 1)));
+}
+TEST(execution_engine_test, RejectsNonPositiveBid) {
     ExecutionEngine engine;
     EXPECT_FALSE(engine.addQuote(makeQuote("AAPL", 0, 101, 1)));
     EXPECT_FALSE(engine.addQuote(makeQuote("AAPL", -1, 101, 2)));
 }
 
-TEST(ExecutionEngineTest, RejectsNonPositiveAsk) {
+TEST(execution_engine_test, RejectsNonPositiveAsk) {
     ExecutionEngine engine;
     EXPECT_FALSE(engine.addQuote(makeQuote("AAPL", 0, 0, 1)));
     EXPECT_FALSE(engine.addQuote(makeQuote("AAPL", -5, -1, 2)));
 }
 
-TEST(ExecutionEngineTest, RejectsEmptySymbol) {
+TEST(execution_engine_test, RejectsEmptySymbol) {
     ExecutionEngine engine;
     EXPECT_FALSE(engine.addQuote(makeQuote("", 99, 101, 1)));
 }
 
-TEST(ExecutionEngineTest, InvalidQuoteIsNotUsedForFills) {
+TEST(execution_engine_test, InvalidQuoteIsNotUsedForFills) {
     ExecutionEngine engine;
     engine.addQuote(makeQuote("AAPL", 102, 101, 1)); // crossed
-    EXPECT_FALSE(engine.fill(makeOrder(1, "AAPL", Side::BUY, 200, 10)).has_value());
-    EXPECT_FALSE(engine.fill(makeOrder(2, "AAPL", Side::SELL, 1, 10)).has_value());
+    EXPECT_FALSE(engine.execute(makeOrder(1, "AAPL", Side::BUY, 200, 10)).has_value());
+    EXPECT_FALSE(engine.execute(makeOrder(2, "AAPL", Side::SELL, 1, 10)).has_value());
 }
 
-TEST(ExecutionEngineTest, InvalidQuoteDoesNotReplaceValidQuote) {
+TEST(execution_engine_test, InvalidQuoteDoesNotReplaceValidQuote) {
     ExecutionEngine engine;
     engine.addQuote(makeQuote("AAPL", 99, 101, 1));
     EXPECT_FALSE(engine.addQuote(makeQuote("AAPL", 150, 40, 2))); // crossed, newer seq
 
-    auto fill = engine.fill(makeOrder(1, "AAPL", Side::BUY, 101, 10));
+    auto fill = engine.execute(makeOrder(1, "AAPL", Side::BUY, 101, 10));
     ASSERT_TRUE(fill.has_value());
     EXPECT_EQ(fill->quote_sequence, 1);
     EXPECT_EQ(fill->price, 101);
 }
 
-TEST(ExecutionEngineTest, InvalidQuoteDoesNotAdvanceSequence) {
+TEST(execution_engine_test, InvalidQuoteDoesNotAdvanceSequence) {
     ExecutionEngine engine;
     engine.addQuote(makeQuote("AAPL", 99, 101, 1));
     engine.addQuote(makeQuote("AAPL", 150, 40, 5)); // invalid, should be ignored
@@ -145,31 +150,31 @@ TEST(ExecutionEngineTest, InvalidQuoteDoesNotAdvanceSequence) {
 // Phase 2/3: no quote
 // ---------------------------------------------------------------------------
 
-TEST(ExecutionEngineTest, BuyWithNoQuoteDoesNotFill) {
+TEST(execution_engine_test, BuyWithNoQuoteDoesNotFill) {
     ExecutionEngine engine;
-    EXPECT_FALSE(engine.fill(makeOrder(1, "AAPL", Side::BUY, 1000, 10)).has_value());
+    EXPECT_FALSE(engine.execute(makeOrder(1, "AAPL", Side::BUY, 1000, 10)).has_value());
 }
 
-TEST(ExecutionEngineTest, SellWithNoQuoteDoesNotFill) {
+TEST(execution_engine_test, SellWithNoQuoteDoesNotFill) {
     ExecutionEngine engine;
-    EXPECT_FALSE(engine.fill(makeOrder(1, "AAPL", Side::SELL, 1, 10)).has_value());
+    EXPECT_FALSE(engine.execute(makeOrder(1, "AAPL", Side::SELL, 1, 10)).has_value());
 }
 
-TEST(ExecutionEngineTest, QuoteForOtherSymbolDoesNotFill) {
+TEST(execution_engine_test, QuoteForOtherSymbolDoesNotFill) {
     ExecutionEngine engine;
     engine.addQuote(makeQuote("MSFT", 99, 101, 1));
-    EXPECT_FALSE(engine.fill(makeOrder(1, "AAPL", Side::BUY, 1000, 10)).has_value());
+    EXPECT_FALSE(engine.execute(makeOrder(1, "AAPL", Side::BUY, 1000, 10)).has_value());
 }
 
 // ---------------------------------------------------------------------------
 // Phase 2/3: buy matching
 // ---------------------------------------------------------------------------
 
-TEST(ExecutionEngineTest, BuyAtAskFills) {
+TEST(execution_engine_test, BuyAtAskFills) {
     ExecutionEngine engine;
     engine.addQuote(makeQuote("AAPL", 99, 101, 7));
 
-    auto fill = engine.fill(makeOrder(42, "AAPL", Side::BUY, 101, 25));
+    auto fill = engine.execute(makeOrder(42, "AAPL", Side::BUY, 101, 25));
     ASSERT_TRUE(fill.has_value());
     EXPECT_EQ(fill->symbol, "AAPL");
     EXPECT_EQ(fill->side, Side::BUY);
@@ -179,36 +184,36 @@ TEST(ExecutionEngineTest, BuyAtAskFills) {
     EXPECT_EQ(fill->quote_sequence, 7);
 }
 
-TEST(ExecutionEngineTest, BuyAboveAskFillsAtAsk) {
+TEST(execution_engine_test, BuyAboveAskFillsAtAsk) {
     ExecutionEngine engine;
     engine.addQuote(makeQuote("AAPL", 99, 101, 1));
 
-    auto fill = engine.fill(makeOrder(1, "AAPL", Side::BUY, 110, 10));
+    auto fill = engine.execute(makeOrder(1, "AAPL", Side::BUY, 110, 10));
     ASSERT_TRUE(fill.has_value());
     EXPECT_EQ(fill->price, 101); // executes at the ask, not the limit
 }
 
-TEST(ExecutionEngineTest, BuyBelowAskDoesNotFill) {
+TEST(execution_engine_test, BuyBelowAskDoesNotFill) {
     ExecutionEngine engine;
     engine.addQuote(makeQuote("AAPL", 99, 101, 1));
-    EXPECT_FALSE(engine.fill(makeOrder(1, "AAPL", Side::BUY, 100, 10)).has_value());
+    EXPECT_FALSE(engine.execute(makeOrder(1, "AAPL", Side::BUY, 100, 10)).has_value());
 }
 
-TEST(ExecutionEngineTest, BuyAtBidDoesNotFill) {
+TEST(execution_engine_test, BuyAtBidDoesNotFill) {
     ExecutionEngine engine;
     engine.addQuote(makeQuote("AAPL", 99, 101, 1));
-    EXPECT_FALSE(engine.fill(makeOrder(1, "AAPL", Side::BUY, 99, 10)).has_value());
+    EXPECT_FALSE(engine.execute(makeOrder(1, "AAPL", Side::BUY, 99, 10)).has_value());
 }
 
 // ---------------------------------------------------------------------------
 // Phase 2/3: sell matching
 // ---------------------------------------------------------------------------
 
-TEST(ExecutionEngineTest, SellAtBidFills) {
+TEST(execution_engine_test, SellAtBidFills) {
     ExecutionEngine engine;
     engine.addQuote(makeQuote("AAPL", 99, 101, 3));
 
-    auto fill = engine.fill(makeOrder(7, "AAPL", Side::SELL, 99, 15));
+    auto fill = engine.execute(makeOrder(7, "AAPL", Side::SELL, 99, 15));
     ASSERT_TRUE(fill.has_value());
     EXPECT_EQ(fill->symbol, "AAPL");
     EXPECT_EQ(fill->side, Side::SELL);
@@ -218,46 +223,47 @@ TEST(ExecutionEngineTest, SellAtBidFills) {
     EXPECT_EQ(fill->quote_sequence, 3);
 }
 
-TEST(ExecutionEngineTest, SellBelowBidFillsAtBid) {
+TEST(execution_engine_test, SellBelowBidFillsAtBid) {
     ExecutionEngine engine;
     engine.addQuote(makeQuote("AAPL", 99, 101, 1));
 
-    auto fill = engine.fill(makeOrder(1, "AAPL", Side::SELL, 90, 10));
+    auto fill = engine.execute(makeOrder(1, "AAPL", Side::SELL, 90, 10));
     ASSERT_TRUE(fill.has_value());
     EXPECT_EQ(fill->price, 99); // executes at the bid, not the limit
 }
 
-TEST(ExecutionEngineTest, SellAboveBidDoesNotFill) {
+TEST(execution_engine_test, SellAboveBidDoesNotFill) {
     ExecutionEngine engine;
     engine.addQuote(makeQuote("AAPL", 99, 101, 1));
-    EXPECT_FALSE(engine.fill(makeOrder(1, "AAPL", Side::SELL, 100, 10)).has_value());
+    EXPECT_FALSE(engine.execute(makeOrder(1, "AAPL", Side::SELL, 100, 10)).has_value());
 }
 
-TEST(ExecutionEngineTest, SellAtAskDoesNotFill) {
+TEST(execution_engine_test, SellAtAskDoesNotFill) {
     ExecutionEngine engine;
     engine.addQuote(makeQuote("AAPL", 99, 101, 1));
-    EXPECT_FALSE(engine.fill(makeOrder(1, "AAPL", Side::SELL, 101, 10)).has_value());
+    EXPECT_FALSE(engine.execute(makeOrder(1, "AAPL", Side::SELL, 101, 10)).has_value());
 }
 
 // ---------------------------------------------------------------------------
 // Value semantics
 // ---------------------------------------------------------------------------
 
-TEST(ExecutionEngineTest, FillDoesNotConsumeQuote) {
+TEST(execution_engine_test, FillDoesNotConsumeQuote) {
     ExecutionEngine engine;
     engine.addQuote(makeQuote("AAPL", 99, 101, 1));
-    EXPECT_TRUE(engine.fill(makeOrder(1, "AAPL", Side::BUY, 101, 10)).has_value());
-    EXPECT_TRUE(engine.fill(makeOrder(2, "AAPL", Side::BUY, 101, 10)).has_value());
-    EXPECT_TRUE(engine.fill(makeOrder(3, "AAPL", Side::SELL, 99, 10)).has_value());
+    EXPECT_TRUE(engine.execute(makeOrder(1, "AAPL", Side::BUY, 101, 10)).has_value());
+    EXPECT_TRUE(engine.execute(makeOrder(2, "AAPL", Side::BUY, 101, 10)).has_value());
+    EXPECT_TRUE(engine.execute(makeOrder(3, "AAPL", Side::SELL, 99, 10)).has_value());
 }
 
-TEST(ExecutionEngineTest, CachedQuoteIsACopy) {
+TEST(execution_engine_test, CachedQuoteIsACopy) {
     ExecutionEngine engine;
     Quote q = makeQuote("AAPL", 99, 101, 1);
     engine.addQuote(q);
     q.ask = 1000; // mutating the caller's quote must not affect the engine
 
-    auto fill = engine.fill(makeOrder(1, "AAPL", Side::BUY, 101, 10));
+    auto fill = engine.execute(makeOrder(1, "AAPL", Side::BUY, 101, 10));
     ASSERT_TRUE(fill.has_value());
     EXPECT_EQ(fill->price, 101);
 }
+

@@ -2,13 +2,12 @@
 
 
 bool OrderRepository::insert(const Order& order) {
-    if (!validate_insert(order)) 
+    if (!order.isValid()) 
         return false; 
 
     m_storage.push_back(order); 
     m_lookup[order.order_id] = std::prev(m_storage.end()); 
     
-
     return true; 
 }
 
@@ -35,11 +34,4 @@ bool OrderRepository::erase(OrderId orderid) {
     return true; 
 }
 
-// private helpers 
-bool OrderRepository::validate_insert(const Order& order) const {
-    if (order.symbol == "" || order.order_id <= 0 || order.price < 0 || order.quantity < 0 || m_lookup.contains(order.order_id))
-        return false;
-    
-    return true; 
-}
 

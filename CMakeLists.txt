@@ -9,6 +9,8 @@ add_executable(mini_trading_system
     tests/order_repository_test.cpp
     tests/risk_manager_test.cpp
     tests/execution_engine_test.cpp
+    tests/portfolio_test.cpp
+    tests/trading_system_test.cpp
 )
 
 target_link_libraries(mini_trading_system gtest_main)
