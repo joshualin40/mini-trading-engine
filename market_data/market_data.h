@@ -1,14 +1,17 @@
+#pragma once
+
 #include <string> 
 #include <list> 
 #include <unordered_map> 
 #include <functional>
-#include <exception> 
 #include <print> 
+
+#include "../order_repository/order_repository.h"
 
 struct Quote {
     std::string symbol;
-    int bid; 
-    int ask; 
+    Price bid; 
+    Price ask; 
     int sequence; // ID  
 };
 

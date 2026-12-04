@@ -1,3 +1,5 @@
+#pragma once
+
 #include <list>
 #include <string>
 #include <exception>
@@ -30,36 +32,12 @@ struct Order
         , price(price_)
         , quantity(quantity_) {}
 
-    Order(const Order &other)
-        : symbol((other.symbol))
-        , order_id((other.order_id))
-        , side((other.side))
-        , price((other.price))
-        , quantity((other.quantity)) {}
+    Order(const Order &other) = default; 
+    Order &operator=(Order &other) = default; 
+    
+    Order(Order &&other) noexcept = default;
+    Order &operator=(Order &&other) noexcept = default; 
 
-    Order &operator=(Order &other)
-    {
-        symbol = (other.symbol);
-        order_id = (other.order_id);
-        side = other.side;
-        price = (other.price);
-        quantity = (other.quantity);
-
-        return *this;
-    }
-    Order(Order &&other) noexcept
-        : order_id(std::move(other.order_id)), symbol(std::move(other.symbol)), side(std::move(other.side)), price(std::move(other.price)), quantity(std::move(other.quantity)) {}
-
-    Order &operator=(Order &&other) noexcept
-    {
-        order_id = (std::move(other.order_id));
-        symbol = (std::move(other.symbol));
-        side = (std::move(other.side));
-        price = (std::move(other.price));
-        quantity = (std::move(other.quantity));
-
-        return (*this);
-    }
     bool operator==(const Order &other) const = default;
 };
 
