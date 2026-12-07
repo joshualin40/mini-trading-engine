@@ -22,6 +22,7 @@ class MarketData {
 
         void publish(const Quote& quote); 
         int subscribe(CallBack func); 
+        void unsubscribe(CallBack func);
 
     private:
         std::list<Quote> quotes;

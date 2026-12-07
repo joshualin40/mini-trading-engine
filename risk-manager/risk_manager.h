@@ -16,9 +16,9 @@ public:
     SimpleRiskManager(Quantity maxQuantity, Price maxNotional) : 
     m_maxQuantity{maxQuantity}
     , m_maxNotional{maxNotional} {
-        if (m_maxNotional == std::numeric_limits<Price>::infinity() || m_maxNotional <= 0)
+        if (m_maxNotional <= 0)
             throw std::invalid_argument("Invalid maxNotional.");
-        if (m_maxQuantity == std::numeric_limits<Quantity>::infinity() || m_maxQuantity <= 0) 
+        if (m_maxQuantity <= 0) 
             throw std::invalid_argument("Invalid maxQuantity.");
     }
 
