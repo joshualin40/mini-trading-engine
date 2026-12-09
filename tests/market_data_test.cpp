@@ -1,6 +1,8 @@
 #include <gtest/gtest.h>
 #include "../market_data/market_data.h"
 #include <print>
+#include <thread> 
+#include <latch> 
 
 TEST(market_data_test, test_subscribe) {
     MarketData md; 
@@ -26,4 +28,33 @@ TEST(market_data_test, test_subscribe) {
 
     EXPECT_EQ(called[0], 2);
     EXPECT_EQ(called[1], 2); 
+}
+
+TEST(market_data_test, parallel_subscribe) {
+    MarketData md;
+    std::latch latch(2); 
+    int counter1 = 0; 
+    std::thread t1([&]{
+        latch.arrive_and_wait(); 
+        for (int i = 0; i < 5; ++i) {
+            md.subscribe([&](const Quote&){
+                counter1++; 
+            });
+        }
+    });
+    int counter2 = 0;
+    std::thread t2([&]{
+        latch.arrive_and_wait(); 
+        for (int i = 0; i < 5; ++i) {
+            md.subscribe([&](const Quote&) {
+                counter2++; 
+            });
+        }
+    });
+
+    t1.join();
+    t2.join(); 
+    md.publish(Quote()); 
+    EXPECT_EQ(counter1, 5);
+    EXPECT_EQ(counter2, 5);
 }

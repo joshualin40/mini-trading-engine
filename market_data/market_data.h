@@ -5,6 +5,7 @@
 #include <unordered_map> 
 #include <functional>
 #include <print> 
+#include <mutex> 
 
 #include "../order_repository/order_repository.h"
 
@@ -28,4 +29,5 @@ class MarketData {
         std::list<Quote> quotes;
         std::unordered_map<SubscriberId, CallBack> functions; 
         SubscriberId id_counter = 0; 
+        std::mutex m_mutex; 
 };
