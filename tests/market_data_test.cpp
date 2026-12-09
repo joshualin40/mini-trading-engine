@@ -58,3 +58,20 @@ TEST(market_data_test, parallel_subscribe) {
     EXPECT_EQ(counter1, 5);
     EXPECT_EQ(counter2, 5);
 }
+
+TEST(market_data_test, parallel_publish) {
+    MarketData md; 
+    int counter = 0; 
+    auto subscriber1 = [&](const Quote&) {
+        counter++;
+    };
+    auto subscriber2 = [&](const Quote&) {
+        counter++; 
+        if (counter == 1)
+            md.subscribe(subscriber1); 
+    };
+    md.subscribe(subscriber2); 
+    md.publish(Quote{});
+    md.publish(Quote{});
+    EXPECT_EQ(counter, 3); 
+}

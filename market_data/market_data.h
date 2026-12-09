@@ -6,6 +6,7 @@
 #include <functional>
 #include <print> 
 #include <mutex> 
+#include <memory> 
 
 #include "../order_repository/order_repository.h"
 
@@ -19,6 +20,7 @@ struct Quote {
 class MarketData {
     public: 
         using CallBack = std::function<void (const Quote&)>; 
+        using CallBackPtr = std::shared_ptr<CallBack>;
         using SubscriberId = size_t; 
 
         void publish(const Quote& quote); 
@@ -27,7 +29,7 @@ class MarketData {
 
     private:
         std::list<Quote> quotes;
-        std::unordered_map<SubscriberId, CallBack> functions; 
+        std::unordered_map<SubscriberId, CallBackPtr> functions; 
         SubscriberId id_counter = 0; 
         std::mutex m_mutex; 
 };
