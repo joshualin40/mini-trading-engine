@@ -2,6 +2,8 @@
 #include "../order_repository/order_repository.h"
 #include <limits>
 #include <vector>
+#include <thread> 
+#include <latch> 
 
 TEST(order_repository_test, test_insert) {
     OrderRepository repo; 
@@ -268,4 +270,27 @@ TEST(order_repository_edge_test, many_inserts_and_erases_stay_consistent) {
             EXPECT_EQ(found.value()->price, id);
         }
     }
+}
+
+TEST(order_repository_test, parallel_test) {
+    OrderRepository repository; 
+    Order order1{1, "APPL", Side::BUY, 40, 40, Type::LIMIT};
+    Order order2{2, "APPL", Side::BUY, 50, 40, Type::LIMIT}; 
+
+    std::latch l(2); 
+    auto function1 = [&](){
+        l.arrive_and_wait(); 
+        repository.insert(order1); 
+    };
+
+    auto function2 = [&](){
+        l.arrive_and_wait(); 
+        repository.insert(order2);
+    };
+    {
+        std::jthread t1(function1);
+        std::jthread t2(function2); 
+    }
+  
+    EXPECT_EQ(repository.size(), 2); 
 }

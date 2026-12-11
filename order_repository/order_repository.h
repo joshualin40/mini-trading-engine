@@ -6,6 +6,7 @@
 #include <unordered_map>
 #include <cstdint>
 #include <optional>
+#include <mutex> 
 
 using OrderId   = uint64_t;
 using Quantity  = int64_t;
@@ -71,8 +72,14 @@ public:
     OptionalOrderIterator find(OrderId orderid) const;
     bool erase(OrderId orderid);
     std::list<Order> all() const;
+    std::size_t size() const {
+        std::lock_guard lock(m_mutex); 
+        return m_size; 
+    }
 
 private:
-    std::list<Order> m_storage;
-    std::unordered_map<OrderId, OrderIterator> m_lookup; // map OrderId to to list iterator
+    std::list<Order> m_storage{};
+    std::unordered_map<OrderId, OrderIterator> m_lookup{}; // map OrderId to to list iterator
+    std::size_t m_size{};
+    mutable std::mutex m_mutex{}; 
 };
